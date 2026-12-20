@@ -107,15 +107,19 @@ else
 $(info -- $(REPO_NAME): using Unknown)
 endif
 
+# KPM/cpu_spoof are only built on 5.10+ (see kernel_compat.h: KSU_CAN_USE_KPM).
+# Report the effective state so a 4.x/5.4 tree does not claim KPM is enabled.
+ifeq ($(shell test $(VERSION) -gt 5 -o \( $(VERSION) -eq 5 -a $(PATCHLEVEL) -ge 10 \); echo $$?),0)
+KPM_SUPPORTED := y
+endif
 ifeq ($(CONFIG_KPM), y)
+ifeq ($(KPM_SUPPORTED), y)
 $(info -- KPM is enabled)
 else
-$(info -- KPM is disabled)
+$(info -- KPM requested but unsupported on $(KERNEL_VERSION) (requires 5.10+), compiled out)
 endif
-
-# Check new vfs_getattr()
-ifeq ($(shell grep -A1 "^int vfs_getattr" $(srctree)/fs/stat.c | grep -q "query_flags" ; echo $$?),0)
-ccflags-y += -DKSU_HAS_NEW_VFS_GETATTR
+else
+$(info -- KPM is disabled)
 endif
 
 ifeq ($(shell grep -q " current_sid(void)" $(srctree)/security/selinux/include/objsec.h; echo $$?),0)
@@ -164,6 +168,12 @@ endif
 # half-assed-backport from 5.1
 ifeq ($(shell grep -q "struct type_datum \*\*type_val_to_struct_array;" $(srctree)/security/selinux/ss/policydb.h; echo $$?),0)
 ccflags-y += -DKSU_TYPE_VAL_TO_STRUCT_ARRAY
+endif
+
+# Some vendor kernels backport the LSM name argument to security_add_hooks().
+# Detect it from the source so stock 4.4-4.10 (2 args) and backported trees (3 args) both build.
+ifeq ($(shell grep -A1 "security_add_hooks" $(srctree)/include/linux/lsm_hooks.h | grep -q "char \*lsm"; echo $$?),0)
+ccflags-y += -DKSU_COMPAT_SECURITY_ADD_HOOKS_LSM
 endif
 
 # https://github.com/torvalds/linux/commit/11276d5306b8e5b438a36bbff855fe792d7eaa61

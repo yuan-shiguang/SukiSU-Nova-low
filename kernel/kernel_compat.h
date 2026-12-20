@@ -166,8 +166,17 @@ static inline void *ksu_kvmalloc_array(size_t n, size_t size, gfp_t flags)
     return ksu_kvmalloc(n * size, flags);
 }
 
+static inline void *ksu_kvcalloc(size_t n, size_t size, gfp_t flags)
+{
+    void *buf = ksu_kvmalloc_array(n, size, flags);
+    if (buf)
+        __builtin_memset(buf, 0, n * size);
+    return buf;
+}
+
 #define kvmalloc ksu_kvmalloc
 #define kvmalloc_array ksu_kvmalloc_array
+#define kvcalloc ksu_kvcalloc
 #define kvfree ksu_kvfree
 #endif
 
@@ -277,7 +286,7 @@ __weak void groups_sort(struct group_info *group_info)
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 #define KSU_CAN_USE_CPU_SPOOF
 #endif
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 4, 0)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 #define KSU_CAN_USE_KPM
 #endif
 

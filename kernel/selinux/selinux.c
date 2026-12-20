@@ -1,3 +1,17 @@
+/*
+ * current_sid() only exists in the mainline selinux objsec.h from 4.11 on.
+ * Vendor trees that backport it are detected by the Makefile, which then
+ * defines KSU_COMPAT_HAS_CURRENT_SID. Provide the fallback for the rest so
+ * the SUSFS paths below compile on 4.4-4.10.
+ */
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 11, 0) && !defined(KSU_COMPAT_HAS_CURRENT_SID)
+static inline u32 current_sid(void)
+{
+    const struct task_security_struct *tsec = selinux_cred(current_cred());
+    return tsec->sid;
+}
+#endif
+
 #if LINUX_VERSION_CODE <= KERNEL_VERSION(4, 19, 0)
 bool __maybe_unused is_ksu_transition(const struct task_security_struct *old_tsec,
                                       const struct task_security_struct *new_tsec)

@@ -632,6 +632,7 @@ static bool add_filename_trans(struct policydb *db, const char *s, const char *t
 #else // < 5.7.0, has no filename_trans_key, but struct filename_trans
 
     struct filename_trans key;
+    key.stype = src->value;
     key.ttype = tgt->value;
     key.tclass = cls->value;
     key.name = (char *)o;
@@ -655,7 +656,7 @@ static bool add_filename_trans(struct policydb *db, const char *s, const char *t
         hashtab_insert(db->filename_trans, new_key, trans);
     }
 
-    return ebitmap_set_bit(&db->filename_trans_ttypes, src->value - 1, 1) == 0;
+    return ebitmap_set_bit(&db->filename_trans_ttypes, tgt->value, 1) == 0;
 #endif
 }
 
